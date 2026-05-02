@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin, ChevronLeft, Star, Package } from "lucide-react";
+import { MapView } from "@/components/MapView";
 
 function StarRating({ rating }: { rating: number }) {
   return (
@@ -88,6 +89,18 @@ export default function ListingDetail() {
 
           <div className="bg-[var(--color-tt-surface)] border border-[var(--color-tt-border)] rounded-2xl p-6 mb-6">
             <p className="text-[var(--color-tt-ink-soft)] leading-relaxed">{listing.description}</p>
+          </div>
+
+          <div className="bg-[var(--color-tt-surface)] border border-[var(--color-tt-border)] rounded-2xl p-5 mb-6">
+            <h2 className="font-semibold text-sm uppercase tracking-wide text-[var(--color-tt-ink-soft)] mb-3 flex items-center gap-2">
+              <MapPin size={14} /> Pickup Location
+            </h2>
+            <p className="text-sm text-[var(--color-tt-ink)] mb-4">{listing.pickupAddress}, {listing.pickupPostcode}</p>
+            <MapView
+              address={listing.pickupAddress}
+              postcode={listing.pickupPostcode}
+              businessName={listing.businessName}
+            />
           </div>
 
           {remaining > 0 ? (

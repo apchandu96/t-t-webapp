@@ -109,11 +109,22 @@ export default function ConsumerDiscover() {
                     </div>
                     <p className="text-xs text-[var(--color-tt-coral)] font-medium mb-2">{listing.businessName}</p>
                     <p className="text-xs text-[var(--color-tt-ink-soft)] line-clamp-2 mb-3">{listing.description}</p>
-                    <div className="flex items-center gap-1.5 text-xs text-[var(--color-tt-ink-soft)]">
-                      <MapPin size={11} />
-                      <span>{listing.pickupPostcode}</span>
-                      <span className="mx-1">·</span>
-                      <span>{listing.category}</span>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 text-xs text-[var(--color-tt-ink-soft)]">
+                        <MapPin size={11} />
+                        <span>{listing.pickupPostcode}</span>
+                        <span className="mx-1">·</span>
+                        <span>{listing.category}</span>
+                      </div>
+                      <a
+                        href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${listing.pickupAddress}, ${listing.pickupPostcode}`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-xs text-[var(--color-tt-coral)] hover:underline font-medium flex items-center gap-0.5 flex-shrink-0"
+                      >
+                        Directions ↗
+                      </a>
                     </div>
                   </div>
                 </div>
