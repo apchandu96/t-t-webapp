@@ -3,20 +3,33 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Test & Taste API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: listings
+    description: Product listings
+  - name: claims
+    description: Sample claims
+  - name: reviews
+    description: Reviews
+  - name: payments
+    description: Stripe payments
+  - name: admin
+    description: Admin operations
+  - name: business
+    description: Business profile
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +37,649 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # Auth
+  /v1/auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # Business profile
+  /v1/business/profile:
+    get:
+      operationId: getBusinessProfile
+      tags: [business]
+      summary: Get own business profile
+      responses:
+        "200":
+          description: Business profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessProfile"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createBusinessProfile
+      tags: [business]
+      summary: Create business profile (onboarding)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBusinessProfileBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessProfile"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateBusinessProfile
+      tags: [business]
+      summary: Update business profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBusinessProfileBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessProfile"
+
+  # Listings
+  /v1/listings:
+    get:
+      operationId: getListings
+      tags: [listings]
+      summary: Browse live listings (consumer)
+      parameters:
+        - name: postcode
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of listings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingsResponse"
+    post:
+      operationId: createListing
+      tags: [listings]
+      summary: Create listing (business)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateListingBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/listings/my:
+    get:
+      operationId: getMyListings
+      tags: [listings]
+      summary: Get own listings (business)
+      responses:
+        "200":
+          description: Business listings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Listing"
+
+  /v1/listings/{id}:
+    get:
+      operationId: getListing
+      tags: [listings]
+      summary: Get single listing detail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Listing detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateListing
+      tags: [listings]
+      summary: Update listing (business, own only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateListingBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # Claims
+  /v1/claims:
+    post:
+      operationId: createClaim
+      tags: [claims]
+      summary: Claim a sample (consumer)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateClaimBody"
+      responses:
+        "201":
+          description: Claim created with QR and code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClaimWithQR"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/claims/my:
+    get:
+      operationId: getMyClaims
+      tags: [claims]
+      summary: Get own claims (consumer)
+      responses:
+        "200":
+          description: Consumer claims
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ClaimWithQR"
+
+  /v1/claims/business:
+    get:
+      operationId: getBusinessClaims
+      tags: [claims]
+      summary: All claims for business listings
+      responses:
+        "200":
+          description: Business claims
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BusinessClaim"
+
+  /v1/claims/redeem:
+    post:
+      operationId: redeemClaim
+      tags: [claims]
+      summary: Redeem a claim by code (business)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedeemClaimBody"
+      responses:
+        "200":
+          description: Redeemed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RedeemClaimResponse"
+        "400":
+          description: Already redeemed or invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Code not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/claims/{id}:
+    get:
+      operationId: getClaim
+      tags: [claims]
+      summary: Get claim with QR (consumer)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Claim with QR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClaimWithQR"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # Reviews
+  /v1/reviews:
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Submit review (consumer, requires redeemed claim)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewBody"
+      responses:
+        "201":
+          description: Review created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/reviews/listing/{id}:
+    get:
+      operationId: getListingReviews
+      tags: [reviews]
+      summary: Get all reviews for listing (business only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+
+  /v1/reviews/{id}/reply:
+    patch:
+      operationId: replyToReview
+      tags: [reviews]
+      summary: Add business reply to review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewReplyBody"
+      responses:
+        "200":
+          description: Reply added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # Payments
+  /v1/payments/intent:
+    post:
+      operationId: createPaymentIntent
+      tags: [payments]
+      summary: Create Stripe PaymentIntent for listing fee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaymentIntentBody"
+      responses:
+        "200":
+          description: Payment intent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentIntentResponse"
+
+  /v1/payments/webhook:
+    post:
+      operationId: stripeWebhook
+      tags: [payments]
+      summary: Stripe webhook handler
+      responses:
+        "200":
+          description: Acknowledged
+
+  /v1/payments/portal:
+    post:
+      operationId: createBillingPortal
+      tags: [payments]
+      summary: Create Stripe billing portal session
+      responses:
+        "200":
+          description: Portal URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingPortalResponse"
+
+  /v1/payments/history:
+    get:
+      operationId: getPaymentHistory
+      tags: [payments]
+      summary: Get billing history for business
+      responses:
+        "200":
+          description: Payment history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaymentRecord"
+
+  # Admin
+  /v1/admin/listings:
+    get:
+      operationId: adminGetListings
+      tags: [admin]
+      summary: All listings (admin)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: All listings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Listing"
+
+  /v1/admin/listings/{id}/approve:
+    post:
+      operationId: approveListing
+      tags: [admin]
+      summary: Approve listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/admin/listings/{id}/reject:
+    post:
+      operationId: rejectListing
+      tags: [admin]
+      summary: Reject listing with reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectListingBody"
+      responses:
+        "200":
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/admin/users:
+    get:
+      operationId: adminGetUsers
+      tags: [admin]
+      summary: All users (admin)
+      responses:
+        "200":
+          description: All users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /v1/admin/users/{id}:
+    patch:
+      operationId: adminUpdateUser
+      tags: [admin]
+      summary: Deactivate/reactivate user (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateUserBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /v1/admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Platform summary stats
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +690,593 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum: [business, consumer, admin]
+        disabled:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - email
+        - fullName
+        - role
+        - disabled
+        - createdAt
+
+    RegisterBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum: [business, consumer]
+      required:
+        - email
+        - password
+        - fullName
+        - role
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+        - token
+        - user
+
+    BusinessProfile:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        businessName:
+          type: string
+        description:
+          type: ["string", "null"]
+        postcode:
+          type: string
+        stripeCustomerId:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - businessName
+        - postcode
+        - createdAt
+
+    CreateBusinessProfileBody:
+      type: object
+      properties:
+        businessName:
+          type: string
+        description:
+          type: string
+        postcode:
+          type: string
+      required:
+        - businessName
+        - postcode
+
+    UpdateBusinessProfileBody:
+      type: object
+      properties:
+        businessName:
+          type: string
+        description:
+          type: string
+        postcode:
+          type: string
+
+    Listing:
+      type: object
+      properties:
+        id:
+          type: string
+        businessId:
+          type: string
+        businessName:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        imageUrl:
+          type: string
+        sampleQty:
+          type: integer
+        claimedCount:
+          type: integer
+        pickupAddress:
+          type: string
+        pickupPostcode:
+          type: string
+        status:
+          type: string
+          enum: [draft, pending, live, rejected, inactive]
+        rejectionReason:
+          type: ["string", "null"]
+        feePaid:
+          type: boolean
+        stripePaymentIntent:
+          type: ["string", "null"]
+        reviewsPublic:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - businessId
+        - businessName
+        - title
+        - description
+        - category
+        - imageUrl
+        - sampleQty
+        - claimedCount
+        - pickupAddress
+        - pickupPostcode
+        - status
+        - feePaid
+        - reviewsPublic
+        - createdAt
+        - updatedAt
+
+    ListingDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        businessId:
+          type: string
+        businessName:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        imageUrl:
+          type: string
+        sampleQty:
+          type: integer
+        claimedCount:
+          type: integer
+        pickupAddress:
+          type: string
+        pickupPostcode:
+          type: string
+        status:
+          type: string
+          enum: [draft, pending, live, rejected, inactive]
+        rejectionReason:
+          type: ["string", "null"]
+        feePaid:
+          type: boolean
+        reviewsPublic:
+          type: boolean
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicReview"
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - businessId
+        - businessName
+        - title
+        - description
+        - category
+        - imageUrl
+        - sampleQty
+        - claimedCount
+        - pickupAddress
+        - pickupPostcode
+        - status
+        - feePaid
+        - reviewsPublic
+        - reviews
+        - createdAt
+        - updatedAt
+
+    ListingsResponse:
+      type: object
+      properties:
+        listings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Listing"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - listings
+        - total
+        - page
+        - limit
+
+    CreateListingBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        imageUrl:
+          type: string
+        sampleQty:
+          type: integer
+        pickupAddress:
+          type: string
+        pickupPostcode:
+          type: string
+        isDraft:
+          type: boolean
+      required:
+        - title
+        - description
+        - category
+        - imageUrl
+        - sampleQty
+        - pickupAddress
+        - pickupPostcode
+
+    UpdateListingBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        imageUrl:
+          type: string
+        sampleQty:
+          type: integer
+        pickupAddress:
+          type: string
+        pickupPostcode:
+          type: string
+        status:
+          type: string
+        reviewsPublic:
+          type: boolean
+
+    ClaimWithQR:
+      type: object
+      properties:
+        id:
+          type: string
+        listingId:
+          type: string
+        listingTitle:
+          type: string
+        businessName:
+          type: string
+        claimCode:
+          type: string
+        qrDataUri:
+          type: string
+        disclaimerAcceptedAt:
+          type: string
+        redeemed:
+          type: boolean
+        redeemedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        hasReview:
+          type: boolean
+      required:
+        - id
+        - listingId
+        - listingTitle
+        - businessName
+        - claimCode
+        - qrDataUri
+        - disclaimerAcceptedAt
+        - redeemed
+        - createdAt
+        - hasReview
+
+    BusinessClaim:
+      type: object
+      properties:
+        id:
+          type: string
+        listingId:
+          type: string
+        listingTitle:
+          type: string
+        consumerName:
+          type: string
+        claimCode:
+          type: string
+        claimedAt:
+          type: string
+        redeemed:
+          type: boolean
+        redeemedAt:
+          type: ["string", "null"]
+      required:
+        - id
+        - listingId
+        - listingTitle
+        - consumerName
+        - claimCode
+        - claimedAt
+        - redeemed
+
+    CreateClaimBody:
+      type: object
+      properties:
+        listingId:
+          type: string
+        disclaimerAccepted:
+          type: boolean
+      required:
+        - listingId
+        - disclaimerAccepted
+
+    RedeemClaimBody:
+      type: object
+      properties:
+        claimCode:
+          type: string
+      required:
+        - claimCode
+
+    RedeemClaimResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        claimCode:
+          type: string
+        listingTitle:
+          type: string
+        redeemedAt:
+          type: string
+      required:
+        - success
+        - message
+        - claimCode
+        - listingTitle
+        - redeemedAt
+
+    Review:
+      type: object
+      properties:
+        id:
+          type: string
+        claimId:
+          type: string
+        listingId:
+          type: string
+        listingTitle:
+          type: string
+        consumerId:
+          type: string
+        consumerName:
+          type: string
+        rating:
+          type: integer
+        comment:
+          type: string
+        businessReply:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - claimId
+        - listingId
+        - listingTitle
+        - consumerId
+        - consumerName
+        - rating
+        - comment
+        - createdAt
+
+    PublicReview:
+      type: object
+      properties:
+        id:
+          type: string
+        rating:
+          type: integer
+        comment:
+          type: string
+        consumerName:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - rating
+        - comment
+        - consumerName
+        - createdAt
+
+    CreateReviewBody:
+      type: object
+      properties:
+        claimId:
+          type: string
+        rating:
+          type: integer
+        comment:
+          type: string
+      required:
+        - claimId
+        - rating
+        - comment
+
+    ReviewReplyBody:
+      type: object
+      properties:
+        reply:
+          type: string
+      required:
+        - reply
+
+    CreatePaymentIntentBody:
+      type: object
+      properties:
+        listingId:
+          type: string
+      required:
+        - listingId
+
+    PaymentIntentResponse:
+      type: object
+      properties:
+        clientSecret:
+          type: string
+        paymentIntentId:
+          type: string
+        amount:
+          type: integer
+      required:
+        - clientSecret
+        - paymentIntentId
+        - amount
+
+    BillingPortalResponse:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+        - url
+
+    PaymentRecord:
+      type: object
+      properties:
+        listingId:
+          type: string
+        listingTitle:
+          type: string
+        amount:
+          type: integer
+        currency:
+          type: string
+        stripePaymentIntent:
+          type: string
+        paidAt:
+          type: string
+      required:
+        - listingId
+        - listingTitle
+        - amount
+        - currency
+        - stripePaymentIntent
+        - paidAt
+
+    RejectListingBody:
+      type: object
+      properties:
+        reason:
+          type: string
+      required:
+        - reason
+
+    AdminUpdateUserBody:
+      type: object
+      properties:
+        disabled:
+          type: boolean
+      required:
+        - disabled
+
+    AdminStats:
+      type: object
+      properties:
+        totalBusinesses:
+          type: integer
+        totalConsumers:
+          type: integer
+        totalListings:
+          type: integer
+        liveListings:
+          type: integer
+        pendingListings:
+          type: integer
+        draftListings:
+          type: integer
+        rejectedListings:
+          type: integer
+        totalClaims:
+          type: integer
+        totalRedemptions:
+          type: integer
+        totalRevenuePence:
+          type: integer
+      required:
+        - totalBusinesses
+        - totalConsumers
+        - totalListings
+        - liveListings
+        - pendingListings
+        - draftListings
+        - rejectedListings
+        - totalClaims
+        - totalRedemptions
+        - totalRevenuePence
